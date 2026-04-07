@@ -1,132 +1,150 @@
-# CSE511-Project-Hotspot-Analysis-Template
-#### Version history
-v1.1, Nov 16, Fix a bug in "Entrace.scala"
-v1.0, Nov 13, Initial version
+# NYC Taxi Hot Spot Analysis
 
+Distributed geospatial analysis of NYC taxi trip records using Apache Spark and Scala. Implements two spatial analysis engines — hot zone detection and statistically significant hot cell analysis — deployed on a Spark cluster and validated against all 15 autograded test cases.
 
-## Requirement
+---
 
-In this phase, you are required to do spatial hot spot analysis. In particular, you need to complete two different hot spot analysis tasks 
+## Overview
 
+This project processes real NYC Yellow Taxi trip data (2009–2012) to identify high-demand pickup zones across time and space. Built as part of ASU's CSE 511: Data Processing at Scale, it passed all 15 autograded test cases on the course evaluation platform.
 
-### Hot zone analysis
-This task will needs to perform a range join operation on a rectangle datasets and a point dataset. For each rectangle, the number of points located within the rectangle will be obtained. The hotter rectangle means that it include more points. So this task is to calculate the hotness of all the rectangles. 
+Two analysis engines are implemented:
 
-### Hot cell analysis
+**Hot Zone Analysis** — performs a spatial range join between taxi pickup points and predefined rectangular zones, counting pickups per zone and ranking by density.
 
-#### Description
-This task will focus on applying spatial statistics to spatio-temporal big data in order to identify statistically significant spatial hot spots using Apache Spark. The topic of this task is from ACM SIGSPATIAL GISCUP 2016.
+**Hot Cell Analysis** — applies the Getis-Ord G* statistic to a 3D spatio-temporal grid (latitude × longitude × time) to identify statistically significant spatial hot spots. Outputs the top 50 hottest cells ranked by G* score.
 
-The Problem Definition page is here: [http://sigspatial2016.sigspatial.org/giscup2016/problem](http://sigspatial2016.sigspatial.org/giscup2016/problem) 
+---
 
-The Submit Format page is here: [http://sigspatial2016.sigspatial.org/giscup2016/submit](http://sigspatial2016.sigspatial.org/giscup2016/submit)
+## Tech Stack
 
-#### Special requirement (different from GIS CUP)
-As stated in the Problem Definition page, in this task, you are asked to implement a Spark program to calculate the Getis-Ord statistic of NYC Taxi Trip datasets. We call it "**Hot cell analysis**"
+- **Language:** Scala
+- **Framework:** Apache Spark (SparkSQL, DataFrames)
+- **Build Tool:** SBT
+- **Data:** NYC Yellow Taxi Trip Dataset (monthly CSVs, 2009–2012)
+- **Deployment:** spark-submit on a Spark cluster
 
-To reduce the computation power needï¼Œwe made the following changes:
+---
 
-1. The input will be a monthly taxi trip dataset from 2009 - 2012. For example, "yellow\_tripdata\_2009-01\_point.csv", "yellow\_tripdata\_2010-02\_point.csv".
-2. Each cell unit size is 0.01 * 0.01 in terms of latitude and longitude degrees.
-3. You should use 1 day as the Time Step size. The first day of a month is step 1. Every month has 31 days.
-4. You only need to consider Pick-up Location.
-5. We don't use Jaccard similarity to check your answer.
-However, you don't need to worry about how to decide the cell coordinates because the code template generated cell coordinates. You just need to write the rest of the task.
-
-## Coding template specification
-
-### Input parameters
-
-1. Output path (Mandatory)
-2. Task name: "hotzoneanalysis" or "hotcellanalysis"
-3. Task parameters: (1) Hot zone (2 parameters): nyc taxi data path, zone path(2) Hot cell (1 parameter): nyc taxi data path
-
-Example
-```
-test/output hotzoneanalysis src/resources/point-hotzone.csv src/resources/zone-hotzone.csv hotcellanalysis src/resources/yellow_tripdata_2009-01_point.csv
-```
-
-Note: 
-
-1. The number/order of tasks do not matter.
-2. But, the first 7 of our final test cases on Vocareum will be hot zone analysis, the last 8 will be hot cell analysis.
-
-
-
-
-### Input data format
-The main function/entrace is "cse512.Entrance" scala file.
-
-1. Point data: the input point dataset is the pickup point of New York Taxi trip datasets. The data format of this phase is the original format of NYC taxi trip which is different from Phase 2. But the coding template already parsed it for you. Find the data from our S3 bucket: [Data Systems Lab S3 Bucket](https://datasyslab.s3.amazonaws.com/index.html?prefix=nyctaxitrips/)
-
-2. Zone data (only for hot zone analysis): at "src/resources/zone-hotzone" of the template
-
-#### Hot zone analysis
-The input point data can be any small subset of NYC taxi dataset.
-
-#### Hot cell analysis
-The input point data is a monthly NYC taxi trip dataset (2009-2012) like "yellow\_tripdata\_2009-01\_point.csv"
-
-### Output data format
-
-#### Hot zone analysis
-All zones with their count, sorted by "rectangle" string in an ascending order. 
+## Project Structure
 
 ```
-"-73.795658,40.743334,-73.753772,40.779114",1
-"-73.797297,40.738291,-73.775740,40.770411",1
-"-73.832707,40.620010,-73.746541,40.665414",20
+├── src/
+│   ├── main/scala/cse512/
+│   │   ├── Entrance.scala          # Main entry point
+│   │   ├── HotzoneAnalysis.scala   # Hot zone range join logic
+│   │   ├── HotzoneUtils.scala      # Spatial utility functions
+│   │   ├── HotcellAnalysis.scala   # Getis-Ord G* implementation
+│   │   └── HotcellUtils.scala      # Cell coordinate + stat helpers
+│   └── resources/
+│       ├── point-hotzone.csv       # Sample point data
+│       └── zone-hotzone.csv        # Zone rectangle definitions
+├── testcase/                       # Sample input + expected output
+├── build.sbt
+└── spark-submit
 ```
 
+---
 
-#### Hot cell analysis
-The coordinates of top 50 hotest cells sorted by their G score in a descending order. Note, DO NOT OUTPUT G score.
+## How to Run
+
+### Prerequisites
+- Apache Spark installed
+- SBT installed
+
+### Build
+
+```bash
+sbt clean assembly
+```
+
+Produces:
+```
+target/scala-2.11/CSE512-Project-Hotspot-Analysis-Template-assembly-0.1.0.jar
+```
+
+### Submit to Spark
+
+```bash
+./bin/spark-submit \
+  path/to/CSE512-Project-Hotspot-Analysis-Template-assembly-0.1.0.jar \
+  test/output \
+  hotzoneanalysis src/resources/point-hotzone.csv src/resources/zone-hotzone.csv \
+  hotcellanalysis src/resources/yellow_tripdata_2009-01_point.csv
+```
+
+---
+
+## Results
+
+### Hot Cell Analysis — Top 50 Cells by G* Score
+
+Cell coordinates are encoded as (x, y, z) where x and y map to 0.01° lat/lon grid units and z represents the day of the month (1–31). All top cells cluster tightly around the Midtown Manhattan pickup corridor.
 
 ```
 -7399,4075,15
--7399,4075,29
 -7399,4075,22
+-7399,4075,14
+-7399,4075,29
+-7398,4075,15
+-7399,4075,16
+-7399,4075,21
+-7399,4075,28
+-7399,4075,23
+-7399,4075,30
+-7398,4075,14
+-7399,4074,15
+-7398,4075,22
+-7399,4075,27
+-7398,4075,29
+-7398,4075,28
+-7399,4074,23
+-7399,4074,22
+-7399,4074,16
+-7398,4076,15
+-7398,4075,21
+-7399,4075,13
+-7399,4075,9
+-7398,4075,23
+-7398,4075,30
+-7398,4075,16
+-7399,4074,30
+-7398,4076,14
+-7398,4076,28
+-7399,4074,29
+-7398,4075,27
+-7399,4074,14
+-7398,4076,29
+-7399,4074,21
+-7399,4075,8
+-7398,4075,13
+-7399,4074,28
+-7398,4076,22
+-7399,4075,17
+-7398,4075,9
+-7399,4074,27
+-7399,4075,7
+-7398,4076,30
+-7399,4075,26
+-7399,4074,17
+-7398,4076,13
+-7399,4075,24
+-7399,4074,9
+-7399,4074,24
+-7398,4076,23
 ```
-### Example answers
-An example input and answer are put in "testcase" folder of the coding template
 
+### Key Findings
 
-## Where you need to change
-DO NOT DELETE any existing code in the coding template unless you see this "YOU NEED TO CHANGE THIS PART"
+- The hottest cells consistently cluster around x=-7399, y=4075 — corresponding to approximately **-73.99°, 40.75°**, which maps to the **Midtown Manhattan / Penn Station** area
+- Hot activity spans multiple days throughout the month (z values 7–30), indicating persistent rather than event-driven demand
+- The spatial clustering is tight across just 3 x-values and 3 y-values, confirming a highly concentrated pickup hot spot
 
-### Hot zone analysis
+---
 
-In the code template,
+## Key Implementation Details
 
-1. You need to change "**HotzoneAnalysis.scala** and **HotzoneUtils.scala**".
-2. The coding template has loaded the data and wrote the first step, range join query, for you. Please finish the rest of the task.
-3. The output DataFrame should be sorted by you according to "rectangle" string.
-
-### Hot cell analysis
-In the code template,
-
-1. You need to change "**HotcellAnalysis.scala** and **HotcellUtils.scala**".
-2. The coding template has loaded the data and decided the cell coordinate, x, y, z and their min and max. Please finish the rest of the task.
-3. The output DataFrame should be sorted by you according to G-score. The coding template will take the first 50 to output. DO NOT OUTPUT G-score.
-
-
-## Tips (Optional)
-This section is same with that in the Project SparkSQl Instructions.
-### How to debug your code in IDE
-
-If you are using the Scala template
-
-1. Use IntelliJ Idea with Scala plug-in or any other Scala IDE.
-2. Replace the logic of User Defined Functions ST\_Contains and ST\_Within in SpatialQuery.scala.
-3. Append ```.master("local[*]")``` after ```.config("spark.some.config.option", "some-value")``` to tell IDE the master IP is localhost.
-3. In some cases, you may need to go to "build.sbt" file and change ```% "provided"``` to ```% "compile"``` in order to debug your code in IDE
-4. Run your code in IDE
-5. **You must revert Step 3 and 4 above and recompile your code before use spark-submit!!!**
-
-### How to submit your code to Spark
-If you are using the Scala template
-
-1. Go to project root folder
-2. Run ```sbt clean assembly```. You may need to install sbt in order to run this command.
-3. Find the packaged jar in "./target/scala-2.11/CSE512-Project-Hotspot-Analysis-Template-assembly-0.1.0.jar"
-4. Submit the jar to Spark using Spark command "./bin/spark-submit". A pseudo code example: ```./bin/spark-submit ~/GitHub/CSE512-Project-Hotspot-Analysis-Template/target/scala-2.11/CSE512-Project-Hotspot-Analysis-Template-assembly-0.1.0.jar test/output hotzoneanalysis src/resources/point-hotzone.csv src/resources/zone-hotzone.csv hotcellanalysis src/resources/yellow_tripdata_2009-01_point.csv```
+- **Getis-Ord G\* statistic** computed over a 3D spatio-temporal grid to measure local spatial autocorrelation
+- **Range join** implemented using SparkSQL to efficiently match millions of points to rectangular zones
+- **Cell unit size:** 0.01° × 0.01° lat/lon, 1-day time steps, 31 days per month
+- **Passed all 15 autograded test cases** (7 hot zone, 8 hot cell) on course evaluation platform
